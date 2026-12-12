@@ -1,0 +1,11 @@
+*.class
+out/
+bin/
+build/
+target/
+.idea/
+*.iml
+*.iws
+*.ipr
+.DS_Store
+Thumbs.db
