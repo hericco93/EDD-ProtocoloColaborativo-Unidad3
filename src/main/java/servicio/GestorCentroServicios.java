@@ -12,16 +12,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 public class GestorCentroServicios {
     private final List<Turno> historialTurnos;
     private final Set<String> tiposServicio;
     private final Map<String, Turno> turnosPorCodigo;
+    private final Set<Turno> turnosOrdenadosPorCodigo;
 
     public GestorCentroServicios() {
         this.historialTurnos = new ArrayList<>();
         this.tiposServicio = new HashSet<>();
         this.turnosPorCodigo = new HashMap<>();
+        this.turnosOrdenadosPorCodigo = new TreeSet<>();
     }
 
     private String normalizar(String texto) {
@@ -62,6 +65,7 @@ public class GestorCentroServicios {
         Turno nuevoTurno = new Turno(codigoNorm, cliente, servicioNorm, prioridad);
         historialTurnos.add(nuevoTurno);
         turnosPorCodigo.put(codigoNorm, nuevoTurno);
+        turnosOrdenadosPorCodigo.add(nuevoTurno);
         return nuevoTurno;
     }
 
@@ -73,5 +77,9 @@ public class GestorCentroServicios {
 
     public List<Turno> listarHistorialTurnos() {
         return Collections.unmodifiableList(historialTurnos);
+    }
+
+    public Set<Turno> listarTurnosOrdenadosPorCodigo() {
+        return Collections.unmodifiableSet(turnosOrdenadosPorCodigo);
     }
 }
