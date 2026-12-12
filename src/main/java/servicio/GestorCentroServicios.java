@@ -6,18 +6,22 @@ import modelo.Turno;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 public class GestorCentroServicios {
     private final List<Turno> historialTurnos;
     private final Set<String> tiposServicio;
+    private final Map<String, Turno> turnosPorCodigo;
 
     public GestorCentroServicios() {
         this.historialTurnos = new ArrayList<>();
         this.tiposServicio = new HashSet<>();
+        this.turnosPorCodigo = new HashMap<>();
     }
 
     private String normalizar(String texto) {
@@ -48,13 +52,23 @@ public class GestorCentroServicios {
         if (codigoNorm.isEmpty()) {
             throw new IllegalArgumentException("El código del turno no puede estar vacío.");
         }
+        if (turnosPorCodigo.containsKey(codigoNorm)) {
+            throw new IllegalArgumentException("Ya existe un turno registrado con el código: " + codigoNorm);
+        }
         if (!tiposServicio.contains(servicioNorm)) {
             throw new IllegalArgumentException("El tipo de servicio '" + servicioNorm + "' no está registrado en el catálogo.");
         }
 
         Turno nuevoTurno = new Turno(codigoNorm, cliente, servicioNorm, prioridad);
         historialTurnos.add(nuevoTurno);
+        turnosPorCodigo.put(codigoNorm, nuevoTurno);
         return nuevoTurno;
+    }
+
+    public Turno buscarTurnoPorCodigo(String codigo) {
+        String codigoNorm = normalizar(codigo);
+        if (codigoNorm.isEmpty()) return null;
+        return turnosPorCodigo.get(codigoNorm);
     }
 
     public List<Turno> listarHistorialTurnos() {
