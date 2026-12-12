@@ -1,6 +1,8 @@
 package servicio;
 
+import comparadores.ComparadorPrioridadTurno;
 import modelo.Cliente;
+import modelo.EstadoTurno;
 import modelo.PrioridadTurno;
 import modelo.Turno;
 
@@ -11,6 +13,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.Queue;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -19,12 +23,14 @@ public class GestorCentroServicios {
     private final Set<String> tiposServicio;
     private final Map<String, Turno> turnosPorCodigo;
     private final Set<Turno> turnosOrdenadosPorCodigo;
+    private final Queue<Turno> colaPrioritaria;
 
     public GestorCentroServicios() {
         this.historialTurnos = new ArrayList<>();
         this.tiposServicio = new HashSet<>();
         this.turnosPorCodigo = new HashMap<>();
         this.turnosOrdenadosPorCodigo = new TreeSet<>();
+        this.colaPrioritaria = new PriorityQueue<>(new ComparadorPrioridadTurno());
     }
 
     private String normalizar(String texto) {
@@ -66,7 +72,15 @@ public class GestorCentroServicios {
         historialTurnos.add(nuevoTurno);
         turnosPorCodigo.put(codigoNorm, nuevoTurno);
         turnosOrdenadosPorCodigo.add(nuevoTurno);
+        colaPrioritaria.offer(nuevoTurno);
         return nuevoTurno;
+    }
+
+    public Turno registrarTurnoHistoricoAtendido(String codigo, Cliente cliente, String tipoServicio, PrioridadTurno prioridad) {
+        Turno turno = registrarTurno(codigo, cliente, tipoServicio, prioridad);
+        colaPrioritaria.remove(turno);
+        turno.setEstado(EstadoTurno.ATENDIDO);
+        return turno;
     }
 
     public Turno buscarTurnoPorCodigo(String codigo) {
@@ -81,5 +95,17 @@ public class GestorCentroServicios {
 
     public Set<Turno> listarTurnosOrdenadosPorCodigo() {
         return Collections.unmodifiableSet(turnosOrdenadosPorCodigo);
+    }
+
+    public Turno consultarProximoTurnoPrioritario() {
+        return colaPrioritaria.peek();
+    }
+
+    public Turno atenderSiguienteTurno() {
+        Turno siguiente = colaPrioritaria.poll();
+        if (siguiente != null) {
+            siguiente.setEstado(EstadoTurno.ATENDIDO);
+        }
+        return siguiente;
     }
 }
