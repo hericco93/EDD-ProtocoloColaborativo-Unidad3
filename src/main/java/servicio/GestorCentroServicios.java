@@ -69,10 +69,12 @@ public class GestorCentroServicios {
         }
 
         Turno nuevoTurno = new Turno(codigoNorm, cliente, servicioNorm, prioridad);
+
         historialTurnos.add(nuevoTurno);
         turnosPorCodigo.put(codigoNorm, nuevoTurno);
         turnosOrdenadosPorCodigo.add(nuevoTurno);
         colaPrioritaria.offer(nuevoTurno);
+
         return nuevoTurno;
     }
 
@@ -107,5 +109,87 @@ public class GestorCentroServicios {
             siguiente.setEstado(EstadoTurno.ATENDIDO);
         }
         return siguiente;
+    }
+
+    public void modificarPrioridadTurno(String codigo, PrioridadTurno nuevaPrioridad) {
+        Turno turno = buscarTurnoPorCodigo(codigo);
+        if (turno == null) {
+            throw new IllegalArgumentException("No se encontró ningún turno con el código: " + normalizar(codigo));
+        }
+        if (nuevaPrioridad == null) {
+            throw new IllegalArgumentException("La nueva prioridad no puede ser nula.");
+        }
+
+        if (turno.getEstado() == EstadoTurno.PENDIENTE) {
+            colaPrioritaria.remove(turno);
+            turno.setPrioridad(nuevaPrioridad);
+            colaPrioritaria.offer(turno);
+        } else {
+            turno.setPrioridad(nuevaPrioridad);
+        }
+    }
+
+    public void modificarServicioTurno(String codigo, String nuevoServicio) {
+        Turno turno = buscarTurnoPorCodigo(codigo);
+        if (turno == null) {
+            throw new IllegalArgumentException("No se encontró ningún turno con el código: " + normalizar(codigo));
+        }
+        String servicioNorm = normalizar(nuevoServicio);
+        if (!tiposServicio.contains(servicioNorm)) {
+            throw new IllegalArgumentException("El servicio '" + servicioNorm + "' no existe en el catálogo autorizado.");
+        }
+        turno.setTipoServicio(servicioNorm);
+    }
+
+    public void modificarCodigoTurno(String codigoActual, String codigoNuevo) {
+        String actualNorm = normalizar(codigoActual);
+        String nuevoNorm = normalizar(codigoNuevo);
+
+        if (nuevoNorm.isEmpty()) {
+            throw new IllegalArgumentException("El nuevo código no puede estar vacío.");
+        }
+        Turno turno = turnosPorCodigo.get(actualNorm);
+        if (turno == null) {
+            throw new IllegalArgumentException("No existe un turno con el código actual: " + actualNorm);
+        }
+        if (!actualNorm.equals(nuevoNorm) && turnosPorCodigo.containsKey(nuevoNorm)) {
+            throw new IllegalArgumentException("Ya existe otro turno con el código: " + nuevoNorm);
+        }
+
+        turnosPorCodigo.remove(actualNorm);
+        turnosOrdenadosPorCodigo.remove(turno);
+
+        turno.setCodigo(nuevoNorm);
+
+        turnosPorCodigo.put(nuevoNorm, turno);
+        turnosOrdenadosPorCodigo.add(turno);
+    }
+
+    public boolean eliminarTurno(String codigo) {
+        String codigoNorm = normalizar(codigo);
+        Turno turno = turnosPorCodigo.get(codigoNorm);
+        if (turno == null) return false;
+
+        historialTurnos.remove(turno);
+        turnosPorCodigo.remove(codigoNorm);
+        turnosOrdenadosPorCodigo.remove(turno);
+        colaPrioritaria.remove(turno);
+        return true;
+    }
+
+    public String obtenerResumenColecciones() {
+        return String.format(
+                "Estado actual de las colecciones en memoria:\n" +
+                "  1. ArrayList (historialTurnos)          : %d registros\n" +
+                "  2. HashSet   (tiposServicio)            : %d servicios únicos\n" +
+                "  3. HashMap   (turnosPorCodigo)          : %d asociaciones clave-valor\n" +
+                "  4. TreeSet   (turnosOrdenadosPorCodigo) : %d turnos ordenados por código\n" +
+                "  5. PriorityQueue (colaPrioritaria)      : %d turnos pendientes en sala",
+                historialTurnos.size(),
+                tiposServicio.size(),
+                turnosPorCodigo.size(),
+                turnosOrdenadosPorCodigo.size(),
+                colaPrioritaria.size()
+        );
     }
 }
